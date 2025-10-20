@@ -309,6 +309,9 @@ def run_simulator(sim: sim_utils.SimulationContext, scene: InteractiveScene, joi
             logged_artifact = run.log_artifact(artifact_or_path="/tmp/motion.npz", name=COLLECTION, type=REGISTRY)
             run.link_artifact(artifact=logged_artifact, target_path=f"wandb-registry-{REGISTRY}/{COLLECTION}")
             print(f"[INFO]: Motion saved to wandb registry: {REGISTRY}/{COLLECTION}")
+            # 关闭WandB运行，确保进程能正常退出
+            run.finish()
+            print(f"[INFO]: WandB run finished")
 
 
 def main():
@@ -363,7 +366,25 @@ def main():
 
 
 if __name__ == "__main__":
-    # run the main function
-    main()
+    import sys
+
+    try:
+        # run the main function
+        main()
+    except Exception as e:
+        print(f"[ERROR]: Exception occurred: {e}")
+        import traceback
+        traceback.print_exc()
+        # close sim app
+        simulation_app.close()
+        sys.exit(1)
+
     # close sim app
+    print("[INFO]: Closing simulation app...")
     simulation_app.close()
+    print("[INFO]: Simulation app closed")
+
+    # 强制退出以确保所有后台线程终止
+    # Isaac Sim可能有一些顽固的后台线程不会自动退出
+    print("[INFO]: Exiting script...")
+    sys.exit(0)
